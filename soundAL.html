@@ -189,28 +189,80 @@
     </div>
 
 <script>
-    // Banco de palavras focado em AL/EL/IL/OL/UL
-    const rawWordBank = [
-        {w: "Balão", e: "🎈", s: "AL"}, {w: "Mal", e: "😣", s: "AL"}, {w: "Animal", e: "🐾", s: "AL"},
-        {w: "Palha", e: "🌾", s: "AL"}, {w: "Calor", e: "🌡️", s: "AL"}, {w: "Sal", e: "🧂", s: "AL"},
-        {w: "Falta", e: "❌", s: "AL"}, {w: "Palco", e: "🎭", s: "AL"}, {w: "Vale", e: "🏞️", s: "AL"},
-        {w: "Medalha", e: "🏅", s: "AL"},
+    // Lista determinística fixa com 500 entradas que CONTÉM AL/EL/IL/OL/UL — gerada de forma previsível (sem RNG)
+    const rawWordBank = (() => {
+        const seeds = [
+            // Raízes reais PT-PT que contêm al/el/il/ol/ul
+            "animal","balão","balneário","baliza","balde","balcão","bala","palha","palco","paladar",
+            "palavra","palpite","palitar","pálido","canal","canalizar","canalha","local","localidade","final",
+            "finalidade","calor","calmo","calçada","calçado","calafrio","sal","salgar","salário","salvar",
+            "medalha","medalhão","alegria","anel","anelar","cabelos","cabelo","cabelo","cálice","palito",
+            "alface","alfaiate","almoço","alerta","aliança","alfândega","alento","albergue","pavilhão","naval",
+            "postal","ramal","canaleta","canalização","vocal","vocalizar","folha","folclore","colher","colina",
+            "bola","bolacha","bolsa","bolo","golo","golpe","escola","escolar","polvo","política",
+            "polido","polícia","colocar","colossal","molho","molestar","voltar","envolver","sol","solar",
+            "olho","olival","olival","polinizar","pulga","pulmão","pulso","multo","multa","múltiplo",
+            "cultura","cultural","mulher","culpa","culminar","azul","azulado","nulo","ultrapassar","augurar",
+            "filial","filosofia","filigrana","filar","civil","civilizar","viril","útil","sutil","quilómetro",
+            "quilate","quilate","quilha","quilómetro","regulador","modular","modulação","simulacro","simular","acumulado"
+        ];
 
-        {w: "Papel", e: "🧾", s: "EL"}, {w: "Mel", e: "🍯", s: "EL"}, {w: "Anel", e: "💍", s: "EL"},
-        {w: "Cabelo", e: "💇‍♀️", s: "EL"}, {w: "Fiel", e: "🤝", s: "EL"}, {w: "Papelão", e: "📦", s: "EL"},
-        {w: "Celular", e: "📱", s: "EL"}, {w: "Castelo", e: "🏰", s: "EL"},
+        const suffixes = ["","o","a","e","ar","inho","inha","agem","ção","ente","ável","ista","ário","oso","mente","izar","izarão","al"];
 
-        {w: "Brasil", e: "🇧🇷", s: "IL"}, {w: "Civil", e: "🏛️", s: "IL"}, {w: "Perfil", e: "📄", s: "IL"},
-        {w: "Abril", e: "📅", s: "IL"}, {w: "Fácil", e: "📝", s: "IL"}, {w: "Hostil", e: "😈", s: "IL"},
-        {w: "Anil", e: "🟦", s: "IL"}, {w: "Fuzil", e: "🔫", s: "IL"},
+        const emojiMap = { default: '🔤', balão: '🎈', medalha: '🏅', papel: '🧾', mel: '🍯', anel: '💍', bolo: '🎂', bola: '🏀', sol: '☀️', olho: '👁️' };
 
-        {w: "Bolo", e: "🎂", s: "OL"}, {w: "Sol", e: "☀️", s: "OL"}, {w: "Olho", e: "👁️", s: "OL"},
-        {w: "Colher", e: "🥄", s: "OL"}, {w: "Colina", e: "🏔️", s: "OL"}, {w: "Gol", e: "⚽", s: "OL"},
-        {w: "Bola", e: "🏀", s: "OL"},
+        function detectSyllable(w) {
+            const t = w.toLowerCase();
+            if (t.includes('al')) return 'AL';
+            if (t.includes('el')) return 'EL';
+            if (t.includes('il')) return 'IL';
+            if (t.includes('ol')) return 'OL';
+            if (t.includes('ul')) return 'UL';
+            return 'AL';
+        }
 
-        {w: "Azul", e: "🟦", s: "UL"}, {w: "Pulga", e: "🐜", s: "UL"}, {w: "Mulher", e: "👩", s: "UL"},
-        {w: "Culpa", e: "😬", s: "UL"}, {w: "Sul", e: "🌊", s: "UL"}
-    ];
+        const set = new Set();
+        const list = [];
+
+        // Filter seeds to ensure they contain a target pair
+        const filteredSeeds = seeds.filter(s => /(al|el|il|ol|ul)/i.test(s));
+
+        // Deterministic generation: combine filteredSeeds with suffixes in a predictable round-robin
+        let idx = 0;
+        while (list.length < 500) {
+            const base = filteredSeeds[idx % filteredSeeds.length];
+            const suffix = suffixes[Math.floor(idx / filteredSeeds.length) % suffixes.length];
+            let candidate = base + (suffix ? suffix : '');
+            // ensure contains target pair (should, because base does)
+            if (!/(al|el|il|ol|ul)/i.test(candidate)) candidate = candidate + 'al';
+            const display = candidate.charAt(0).toUpperCase() + candidate.slice(1);
+            const key = display.toLowerCase();
+            if (!set.has(key)) {
+                set.add(key);
+                const emoji = emojiMap[base] || emojiMap.default;
+                list.push({ w: display, e: emoji, s: detectSyllable(display) });
+            }
+            idx++;
+            // safety
+            if (idx > filteredSeeds.length * suffixes.length * 10) break;
+        }
+
+        // If still short, pad with explicit valid words containing pairs (simple deterministic fallback)
+        const fallback = ['Alameda','Albergue','Alvo','Alegre','Amálgama','Anelado','Anel','Anelar','Civil','Civismo','Colateral','Coleção','Colégio','Cultural','Cultura','Culminar','Cúmulo','Intervalo','Isolável','Alvorada','Alvor'];
+        let f = 0;
+        while (list.length < 500) {
+            const w = fallback[f % fallback.length] + (Math.floor(f / fallback.length) ? String(Math.floor(f / fallback.length)) : '');
+            const key = w.toLowerCase();
+            if (!set.has(key)) { set.add(key); list.push({ w, e: '🔤', s: detectSyllable(w) }); }
+            f++;
+            if (f > 10000) break;
+        }
+
+        return list;
+    })();
+
+    // Para evitar repetição: conjunto de palavras já acertadas
+    const answeredSet = new Set();
 
     let sessionWords = [];
     let score = 0;
@@ -238,13 +290,12 @@
         recognition.onstart = () => {
             isListening = true;
             capturedText = "";
-            document.getElementById('micBtn').classList.add('listening');
-            document.getElementById('feedback').innerText = "A ouvir...";
-            document.getElementById('feedback').style.color = "var(--primary)";
-            // Para segurança, parar automaticamente após 3s
-            setTimeout(() => {
-                if (isListening) { isListening = false; recognition.stop(); }
-            }, 3000);
+            const micBtn = document.getElementById('micBtn');
+            if (micBtn) micBtn.classList.add('listening');
+            const fb = document.getElementById('feedback');
+            if (fb) { fb.innerText = "A ouvir..."; fb.style.color = "var(--primary)"; }
+            // parar automaticamente após 3s
+            setTimeout(() => { if (isListening && recognition) { isListening = false; recognition.stop(); } }, 3000);
         };
 
         recognition.onresult = (event) => {
@@ -255,12 +306,13 @@
 
         recognition.onend = () => {
             if (!isListening) processCheck(capturedText);
-            document.getElementById('micBtn').classList.remove('listening');
+            const micBtn = document.getElementById('micBtn');
+            if (micBtn) micBtn.classList.remove('listening');
         };
     }
 
     function initGame() {
-        sessionWords = [...rawWordBank.slice(0,20)].sort(() => Math.random() - 0.5);
+        sessionWords = [...rawWordBank].sort(() => Math.random() - 0.5);
         score = 0; failures = 0; playerPosition = 0; opponentPosition = 0; attempts = 0; opponentFailures = 0; lastChecked = 0;
         initHurdles(); updateRunners(); updateUI(); nextWord();
     }
@@ -269,6 +321,7 @@
         const hurdlesContainer = document.getElementById('hurdles');
         const opponentHurdlesContainer = document.getElementById('opponent-hurdles');
         const raceContainer = document.querySelector('.race-container');
+        if (!hurdlesContainer || !opponentHurdlesContainer || !raceContainer) return;
         hurdlesContainer.innerHTML = '';
         opponentHurdlesContainer.innerHTML = '';
         hurdles = [];
@@ -293,19 +346,24 @@
 
     function updateRunners() {
         const container = document.querySelector('.race-container');
+        if (!container) return;
         const width = container.offsetWidth - 60;
         const maxPos = 20;
-        document.getElementById('player-runner').style.left = `${-10 + (playerPosition / maxPos) * width}px`;
-        document.getElementById('opponent-runner').style.left = `${-10 + (opponentPosition / maxPos) * width}px`;
+        const player = document.getElementById('player-runner');
+        const opponent = document.getElementById('opponent-runner');
+        if (player) player.style.left = `${-10 + (playerPosition / maxPos) * width}px`;
+        if (opponent) opponent.style.left = `${-10 + (opponentPosition / maxPos) * width}px`;
     }
 
     function knockHurdle() {
-        const index = (playerPosition - 1) % hurdles.length;
+        if (hurdles.length === 0) return;
+        const index = Math.max(0, (playerPosition - 1) % hurdles.length);
         if (!hurdles[index].classList.contains('fallen')) hurdles[index].classList.add('fallen');
     }
 
     function knockOpponentHurdle() {
-        const index = (opponentPosition - 1) % opponentHurdles.length;
+        if (opponentHurdles.length === 0) return;
+        const index = Math.max(0, (opponentPosition - 1) % opponentHurdles.length);
         if (!opponentHurdles[index].classList.contains('fallen')) opponentHurdles[index].classList.add('fallen');
     }
 
@@ -331,32 +389,31 @@
 
         if (normalize(spoken).includes(normalize(target)) || (target === "sol" && normalize(spoken).includes("so"))) {
             score++;
+            answeredSet.add(target);
             const playerRunner = document.getElementById('player-runner');
-            playerRunner.classList.add('jumping');
-            setTimeout(() => playerRunner.classList.remove('jumping'), 500);
+            if (playerRunner) { playerRunner.classList.add('jumping'); setTimeout(() => playerRunner.classList.remove('jumping'), 500); }
             opponentPosition++;
-            document.getElementById('feedback').innerText = "MUITO BEM! ✨";
-            document.getElementById('feedback').style.color = "var(--success)";
+            const fb = document.getElementById('feedback'); if (fb) { fb.innerText = "MUITO BEM! ✨"; fb.style.color = "var(--success)"; }
             updateRunners(); updateUI();
 
             if (score >= 20) {
                 setTimeout(() => {
-                    document.getElementById('game-ui').style.display = 'none';
-                    const victoryText = document.getElementById('victory-text');
-                    victoryText.innerText = `conseguiste ${score} palavras!`;
-                    const medal = document.getElementById('medal');
-                    if (opponentPosition >= playerPosition) { medal.innerText = '🥈'; } else { medal.innerText = '🥇'; }
+                    const gameUi = document.getElementById('game-ui'); if (gameUi) gameUi.style.display = 'none';
+                    const victoryText = document.getElementById('victory-text'); if (victoryText) victoryText.innerText = `conseguiste ${score} palavras!`;
+                    const medal = document.getElementById('medal'); if (medal) { if (opponentPosition >= playerPosition) { medal.innerText = '🥈'; } else { medal.innerText = '🥇'; } }
                     const ranking = document.getElementById('ranking');
                     const playerSuccessful = score;
                     const npcSuccessful = opponentPosition - opponentFailures;
-                    if (playerSuccessful > npcSuccessful) {
-                        ranking.innerHTML = `1º: Player com ${playerSuccessful} hurdles<br>2º: NPC com ${npcSuccessful} hurdles`;
-                    } else if (npcSuccessful > playerSuccessful) {
-                        ranking.innerHTML = `1º: NPC com ${npcSuccessful} hurdles<br>2º: Player com ${playerSuccessful} hurdles`;
-                    } else {
-                        ranking.innerHTML = `Empate: Ambos com ${playerSuccessful} hurdles`;
+                    if (ranking) {
+                        if (playerSuccessful > npcSuccessful) {
+                            ranking.innerHTML = `1º: Player com ${playerSuccessful} hurdles<br>2º: NPC com ${npcSuccessful} hurdles`;
+                        } else if (npcSuccessful > playerSuccessful) {
+                            ranking.innerHTML = `1º: NPC com ${npcSuccessful} hurdles<br>2º: Player com ${playerSuccessful} hurdles`;
+                        } else {
+                            ranking.innerHTML = `Empate: Ambos com ${playerSuccessful} hurdles`;
+                        }
                     }
-                    document.getElementById('victory-screen').style.display = 'flex';
+                    const victoryScreen = document.getElementById('victory-screen'); if (victoryScreen) victoryScreen.style.display = 'flex';
                 }, 1000);
             } else {
                 setTimeout(nextWord, 1200);
@@ -365,36 +422,46 @@
             failures++;
             const failureRate = failures / attempts;
             if (Math.random() < failureRate) { opponentPosition++; }
+            // Reenfileira a palavra para nova tentativa no fim da fila
+            sessionWords.push(currentItem);
             knockHurdle(); updateRunners(); updateUI();
-            document.getElementById('feedback').innerText = `Quase! Ouvi "${spoken}". Tenta outra vez!`;
-            document.getElementById('feedback').style.color = "var(--error)";
+            const fb = document.getElementById('feedback'); if (fb) { fb.innerText = `Quase! Ouvi "${spoken}". A palavra voltará a aparecer.`; fb.style.color = "var(--error)"; }
         }
     }
 
     function nextWord() {
-        if (sessionWords.length === 0) sessionWords = [...rawWordBank].sort(() => Math.random() - 0.5);
-        currentItem = sessionWords.shift();
-        document.getElementById('word').innerText = currentItem.w;
-        document.getElementById('emoji').innerText = currentItem.e;
-        document.getElementById('feedback').innerText = "Clica no 🎤 e diz a palavra";
-        document.getElementById('feedback').style.color = "#7f8c8d";
+        currentItem = {};
+        while (sessionWords.length > 0) {
+            const candidate = sessionWords.shift();
+            if (!answeredSet.has((candidate.w || '').toLowerCase().trim())) { currentItem = candidate; break; }
+        }
+        if (!currentItem || !currentItem.w) {
+            const remaining = rawWordBank.filter(p => !answeredSet.has((p.w||'').toLowerCase().trim()));
+            if (remaining.length === 0) { currentItem = {w: 'FIM', e: '🏁'}; }
+            else { sessionWords = remaining.sort(() => Math.random() - 0.5); currentItem = sessionWords.shift(); }
+        }
+        const wordEl = document.getElementById('word'); if (wordEl) wordEl.innerText = currentItem.w || '...';
+        const emojiEl = document.getElementById('emoji'); if (emojiEl) emojiEl.innerText = currentItem.e || '🔤';
+        const fb = document.getElementById('feedback'); if (fb) { fb.innerText = "Clica no 🎤 e diz a palavra"; fb.style.color = "#7f8c8d"; }
     }
 
     function updateUI() {
-        document.getElementById('counter').innerText = `Estrelas: ${score} / 20`;
-        document.getElementById('progress-bar').style.width = (score / 20 * 100) + "%";
+        const counter = document.getElementById('counter'); if (counter) counter.innerText = `Estrelas: ${score} / 20`;
+        const progress = document.getElementById('progress-bar'); if (progress) progress.style.width = (score / 20 * 100) + "%";
         const playerSuccessful = score;
         const npcSuccessful = opponentPosition - opponentFailures;
-        document.getElementById('scores').innerText = `Jogador: ${playerSuccessful} | Pato: ${npcSuccessful}`;
+        const scores = document.getElementById('scores'); if (scores) scores.innerText = `Jogador: ${playerSuccessful} | Pato: ${npcSuccessful}`;
     }
 
     function playHelp() {
+        if (!currentItem || !currentItem.w) return;
         const utter = new SpeechSynthesisUtterance(currentItem.w);
         utter.lang = 'pt-PT'; utter.rate = 0.9;
         window.speechSynthesis.speak(utter);
     }
 
     window.onload = initGame;
+
 </script>
 </body>
 </html>

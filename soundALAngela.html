@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>Treino AL / EL / IL / OL / UL - Angela</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --warning: #f1c40f;
+            --bg: #f0f7ff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg) url('img/background.jpg') no-repeat center;
+            background-size: 150% auto;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 40px;
+            padding: 70px 30px 30px;
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 800px;
+        }
+
+        .race-container {
+            flex: 1;
+            background: url('img/road.png') no-repeat center/cover;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid var(--primary);
+            min-height: 150px;
+        }
+
+        .hurdle {
+            position: absolute;
+            bottom: 30px;
+            width: 20px;
+            height: 70px;
+            background: url('img/hurdle.png') no-repeat center/contain;
+            border-radius: 5px 5px 0 0;
+            transition: transform 0.5s;
+        }
+
+        .hurdle.fallen { transform: rotate(90deg); }
+
+        .runner {
+            position: absolute;
+            bottom: 35px;
+            font-size: 40px;
+            transition: left 0.5s ease-in-out;
+            transform: scaleX(-1);
+        }
+
+        .runner.opponent-runner { bottom: 135px; }
+
+        .runner.jumping { animation: jump 0.5s ease-in-out; }
+
+        @keyframes jump {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0); }
+        }
+
+        .player-runner { color: #FF0000; }
+        .opponent-runner { color: #0000FF; }
+
+        .finish-line {
+            position: absolute;
+            right: 10px;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            background: linear-gradient(to bottom, black 50%, white 50%);
+            background-size: 5px 20px;
+        }
+
+        .btn-back {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #f1f1f1;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #333;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background 0.2s;
+            z-index: 10;
+        }
+
+        .btn-back:hover { background: #e5e5e5; }
+
+        .progress-container {
+            background: #eee;
+            border-radius: 20px;
+            height: 15px;
+            margin: 25px 0;
+            overflow: hidden;
+            border: 2px solid #eee;
+        }
+
+        #progress-bar {
+            background: linear-gradient(90deg, var(--success), #58d68d);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .emoji-display { font-size: 100px; margin: 20px 0; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1)); }
+
+        .word-display { font-size: 48px; font-weight: 800; text-transform: uppercase; color: #222; margin-bottom: 10px; letter-spacing: 2px; }
+
+        #feedback { height: 60px; font-weight: bold; margin: 15px 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: all 0.3s; }
+
+        .controls { display: flex; justify-content: center; gap: 25px; margin-top: 20px; }
+
+        .circle-btn { width: 85px; height: 85px; border-radius: 50%; border: none; cursor: pointer; font-size: 38px; color: white; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+
+        .btn-mic { background: var(--primary); box-shadow: 0 6px #2980b9; }
+        .btn-mic:active { transform: translateY(4px); box-shadow: 0 2px #2980b9; }
+
+        .btn-audio { background: var(--warning); box-shadow: 0 6px #d4ac0d; }
+        .btn-audio:active { transform: translateY(4px); box-shadow: 0 2px #d4ac0d; }
+
+        .listening { animation: pulse 1s infinite; background: var(--error) !important; box-shadow: 0 6px #c0392b !important; }
+
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); } 70% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(231, 76, 60, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); } }
+
+        #victory-screen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; border-radius: 40px; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+
+        .star-score { font-size: 1.2rem; color: var(--primary); font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <a href="index.html" class="btn-back">⬅ Menu</a>
+        
+        <div class="race-container">
+            <div id="opponent-hurdles"></div>
+            <div id="hurdles"></div>
+            <div id="player-runner" class="runner player-runner">🏃‍♂️</div>
+            <div id="opponent-runner" class="runner opponent-runner">🦆</div>
+            <div class="finish-line"></div>
+        </div>
+        
+        <div id="game-ui">
+            <div id="counter" class="star-score" style="display: none;">Estrelas: 0 / 20</div>
+            <div class="progress-container"><div id="progress-bar"></div></div>
+            <div id="scores" class="star-score">Jogador: 0 | NPC: 0</div>
+            <div id="emoji" class="emoji-display">🎲</div>
+            <div id="word" class="word-display">...</div>
+            <div id="feedback">Clica no 🎤 e diz a palavra</div>
+
+            <div class="controls">
+                <button id="micBtn" class="circle-btn btn-mic" onclick="toggleMic()">🎤</button>
+                <button class="circle-btn btn-audio" onclick="playHelp()">🔊</button>
+            </div>
+        </div>
+
+        <div id="victory-screen">
+            <div style="font-size: 100px;" id="medal">🏆</div>
+            <h2 style="color: var(--primary); font-size: 2rem;">INCRÍVEL!</h2>
+            <p id="victory-text" style="color: #666; margin-bottom: 30px;"></p>
+            <div id="ranking" style="color: #666; margin-bottom: 20px;"></div>
+            <a href="index.html" style="background: var(--success); color: white; padding: 15px 40px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 1.2rem; box-shadow: 0 5px #27ae60;">Voltar ao Menu</a>
+        </div>
+    </div>
+
+<script>
+    // Lista de palavras com AL/EL/IL/OL/UL para Angela
+    const rawWordBank = (() => {
+        const words = [
+            { w: 'Alto', e: '📊' },
+            { w: 'Almoço', e: '🍽️' },
+            { w: 'Alperce', e: '🍑' },
+            { w: 'Salpição', e: '🎨' },
+            { w: 'Salsichas', e: '🌭' },
+            { w: 'Alface', e: '🥬' },
+            { w: 'Alfabeto', e: '📚' },
+            { w: 'Album de Fotos', e: '📷' },
+            { w: 'Balde', e: '🪣' },
+            { w: 'Fralda', e: '👶' },
+            { w: 'Calças', e: '👖' },
+            { w: 'Calções', e: '🩳' },
+            { w: 'Palmeira', e: '🌴' },
+            { w: 'Algas', e: '🌊' },
+            { w: 'Alcatifa', e: '🏠' },
+            { w: 'Almofada', e: '🛋️' },
+            { w: 'Alfinetes', e: '📌' },
+            { w: 'Saltitar', e: '🦘' },
+            { w: 'Saltar a Corda', e: '🪢' },
+            { w: 'Salpicar', e: '💧' },
+            { w: 'Album', e: '📀' },
+            { w: 'Albufeira', e: '🏊' },
+            { w: 'Alcalino', e: '⚗️' },
+            { w: 'Alça', e: '🎒' },
+            { w: 'Alma', e: '💫' },
+            { w: 'Alda', e: '👩' },
+            { w: 'Aldeia', e: '🏘️' },
+            { w: 'Altitude', e: '⛰️' },
+            { w: 'Alternativa', e: '🔄' },
+            { w: 'Alvejar', e: '⚪' },
+            { w: 'Alvo', e: '🎯' },
+            { w: 'Alvorada', e: '🌅' },
+            { w: 'Elmo', e: '⚔️' },
+            { w: 'Helga', e: '👱' },
+            { w: 'Olga', e: '👸' },
+            { w: 'Olfato', e: '👃' },
+            { w: 'Olvidar', e: '🆘' },
+            { w: 'Ultimar', e: '✅' },
+            { w: 'Ultrapassar', e: '🏃' },
+            { w: 'Úlcera', e: '🩹' },
+            { w: 'Último', e: '🏁' },
+            { w: 'Ultraje', e: '😠' },
+            { w: 'Ultramar', e: '🌍' },
+            { w: 'Ultramarino', e: '🌊' },
+            { w: 'Belga', e: '🍺' },
+            { w: 'Bolsa', e: '💼' },
+            { w: 'Calçado', e: '👞' },
+            { w: 'Calculadora', e: '🧮' },
+            { w: 'Caldeirada', e: '🥘' },
+            { w: 'Caldo', e: '🍲' },
+            { w: 'Calmante', e: '💊' },
+            { w: 'Colchão', e: '🛏️' },
+            { w: 'Cultura', e: '🎭' },
+            { w: 'Dálmata', e: '🐕' },
+            { w: 'Delfim', e: '🐬' },
+            { w: 'Falcão', e: '🦅' },
+            { w: 'Filtro', e: '🔻' },
+            { w: 'Golfinho', e: '🐬' },
+            { w: 'Golpe', e: '👊' },
+            { w: 'Julgar', e: '⚖️' },
+            { w: 'Maldade', e: '😈' },
+            { w: 'Multa', e: '💰' },
+            { w: 'Multimedia', e: '🎬' },
+            { w: 'Palpite', e: '🤔' },
+            { w: 'Pulmão', e: '🫁' },
+            { w: 'Relva', e: '🌱' },
+            { w: 'Salgueiro', e: '🌾' },
+            { w: 'Toldo', e: '☂️' }
+        ];
+
+        return words;
+    })();
+
+    // Para evitar repetição: conjunto de palavras já acertadas
+    const answeredSet = new Set();
+
+    let sessionWords = [];
+    let score = 0;
+    let currentItem = {};
+    let isListening = false;
+    let capturedText = "";
+    let failures = 0;
+    let playerPosition = 0;
+    let opponentPosition = 0;
+    let attempts = 0;
+    let opponentFailures = 0;
+    let lastChecked = 0;
+    let hurdles = [];
+    let opponentHurdles = [];
+
+    // Configuração do Reconhecimento de Voz
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'pt-PT';
+        recognition.continuous = true;
+        
+        recognition.onstart = () => {
+            isListening = true;
+            capturedText = "";
+            const micBtn = document.getElementById('micBtn');
+            if (micBtn) micBtn.classList.add('listening');
+            const fb = document.getElementById('feedback');
+            if (fb) { fb.innerText = "A ouvir..."; fb.style.color = "var(--primary)"; }
+            // parar automaticamente após 3s
+            setTimeout(() => { if (isListening && recognition) { isListening = false; recognition.stop(); } }, 3000);
+        };
+
+        recognition.onresult = (event) => {
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) capturedText += event.results[i][0].transcript;
+            }
+        };
+
+        recognition.onend = () => {
+            if (!isListening) processCheck(capturedText);
+            const micBtn = document.getElementById('micBtn');
+            if (micBtn) micBtn.classList.remove('listening');
+        };
+    }
+
+    function initGame() {
+        sessionWords = [...rawWordBank].sort(() => Math.random() - 0.5);
+        score = 0; failures = 0; playerPosition = 0; opponentPosition = 0; attempts = 0; opponentFailures = 0; lastChecked = 0;
+        initHurdles(); updateRunners(); updateUI(); nextWord();
+    }
+
+    function initHurdles() {
+        const hurdlesContainer = document.getElementById('hurdles');
+        const opponentHurdlesContainer = document.getElementById('opponent-hurdles');
+        const raceContainer = document.querySelector('.race-container');
+        if (!hurdlesContainer || !opponentHurdlesContainer || !raceContainer) return;
+        hurdlesContainer.innerHTML = '';
+        opponentHurdlesContainer.innerHTML = '';
+        hurdles = [];
+        opponentHurdles = [];
+        const numHurdles = 20;
+        const containerWidth = raceContainer.clientWidth - 40;
+        for (let i = 0; i < numHurdles; i++) {
+            const hurdle = document.createElement('div');
+            hurdle.className = 'hurdle';
+            hurdle.style.left = `${10 + (i * containerWidth / (numHurdles - 1))}px`;
+            hurdlesContainer.appendChild(hurdle);
+            hurdles.push(hurdle);
+
+            const oppHurdle = document.createElement('div');
+            oppHurdle.className = 'hurdle';
+            oppHurdle.style.left = `${10 + (i * containerWidth / (numHurdles - 1))}px`;
+            oppHurdle.style.bottom = '130px';
+            opponentHurdlesContainer.appendChild(oppHurdle);
+            opponentHurdles.push(oppHurdle);
+        }
+    }
+
+    function updateRunners() {
+        const container = document.querySelector('.race-container');
+        if (!container) return;
+        const width = container.offsetWidth - 60;
+        const maxPos = 20;
+        const player = document.getElementById('player-runner');
+        const opponent = document.getElementById('opponent-runner');
+        if (player) player.style.left = `${-10 + (playerPosition / maxPos) * width}px`;
+        if (opponent) opponent.style.left = `${-10 + (opponentPosition / maxPos) * width}px`;
+    }
+
+    function knockHurdle() {
+        if (hurdles.length === 0) return;
+        const index = Math.max(0, (playerPosition - 1) % hurdles.length);
+        if (!hurdles[index].classList.contains('fallen')) hurdles[index].classList.add('fallen');
+    }
+
+    function knockOpponentHurdle() {
+        if (opponentHurdles.length === 0) return;
+        const index = Math.max(0, (opponentPosition - 1) % opponentHurdles.length);
+        if (!opponentHurdles[index].classList.contains('fallen')) opponentHurdles[index].classList.add('fallen');
+    }
+
+    function toggleMic() {
+        if (!recognition) { alert("O seu navegador não suporta reconhecimento de voz."); return; }
+        if (isListening) return; // já a ouvir
+        recognition.start();
+    }
+
+    function processCheck(text) {
+        attempts++;
+        playerPosition = attempts;
+        if (playerPosition % 2 === 0 && playerPosition > lastChecked) {
+            lastChecked = playerPosition;
+            const playerPercent = failures / attempts;
+            const opponentPercent = opponentFailures / attempts;
+            if (playerPercent > opponentPercent) { opponentFailures++; knockOpponentHurdle(); }
+        }
+
+        const spoken = (text || '').toLowerCase().trim();
+        const target = (currentItem.w || '').toLowerCase().trim();
+        const normalize = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        if (normalize(spoken).includes(normalize(target)) || (target === "sol" && normalize(spoken).includes("so"))) {
+            score++;
+            answeredSet.add(target);
+            const playerRunner = document.getElementById('player-runner');
+            if (playerRunner) { playerRunner.classList.add('jumping'); setTimeout(() => playerRunner.classList.remove('jumping'), 500); }
+            opponentPosition++;
+            const fb = document.getElementById('feedback'); if (fb) { fb.innerText = "MUITO BEM! ✨"; fb.style.color = "var(--success)"; }
+            updateRunners(); updateUI();
+
+            if (score >= 20) {
+                setTimeout(() => {
+                    const gameUi = document.getElementById('game-ui'); if (gameUi) gameUi.style.display = 'none';
+                    const victoryText = document.getElementById('victory-text'); if (victoryText) victoryText.innerText = `conseguiste ${score} palavras!`;
+                    const medal = document.getElementById('medal'); if (medal) { if (opponentPosition >= playerPosition) { medal.innerText = '🥈'; } else { medal.innerText = '🥇'; } }
+                    const ranking = document.getElementById('ranking');
+                    const playerSuccessful = score;
+                    const npcSuccessful = opponentPosition - opponentFailures;
+                    if (ranking) {
+                        if (playerSuccessful > npcSuccessful) {
+                            ranking.innerHTML = `1º: Player com ${playerSuccessful} hurdles<br>2º: NPC com ${npcSuccessful} hurdles`;
+                        } else if (npcSuccessful > playerSuccessful) {
+                            ranking.innerHTML = `1º: NPC com ${npcSuccessful} hurdles<br>2º: Player com ${playerSuccessful} hurdles`;
+                        } else {
+                            ranking.innerHTML = `Empate: Ambos com ${playerSuccessful} hurdles`;
+                        }
+                    }
+                    const victoryScreen = document.getElementById('victory-screen'); if (victoryScreen) victoryScreen.style.display = 'flex';
+                }, 1000);
+            } else {
+                setTimeout(nextWord, 1200);
+            }
+        } else {
+            failures++;
+            const failureRate = failures / attempts;
+            if (Math.random() < failureRate) { opponentPosition++; }
+            // Reenfileira a palavra para nova tentativa no fim da fila
+            sessionWords.push(currentItem);
+            knockHurdle(); updateRunners(); updateUI();
+            const fb = document.getElementById('feedback'); if (fb) { fb.innerText = `Quase! Ouvi "${spoken}". A palavra voltará a aparecer.`; fb.style.color = "var(--error)"; }
+        }
+    }
+
+    function nextWord() {
+        currentItem = {};
+        while (sessionWords.length > 0) {
+            const candidate = sessionWords.shift();
+            if (!answeredSet.has((candidate.w || '').toLowerCase().trim())) { currentItem = candidate; break; }
+        }
+        if (!currentItem || !currentItem.w) {
+            const remaining = rawWordBank.filter(p => !answeredSet.has((p.w||'').toLowerCase().trim()));
+            if (remaining.length === 0) { currentItem = {w: 'FIM', e: '🏁'}; }
+            else { sessionWords = remaining.sort(() => Math.random() - 0.5); currentItem = sessionWords.shift(); }
+        }
+        const wordEl = document.getElementById('word'); if (wordEl) wordEl.innerText = currentItem.w || '...';
+        const emojiEl = document.getElementById('emoji'); if (emojiEl) emojiEl.innerText = currentItem.e || '🔤';
+        const fb = document.getElementById('feedback'); if (fb) { fb.innerText = "Clica no 🎤 e diz a palavra"; fb.style.color = "#7f8c8d"; }
+    }
+
+    function updateUI() {
+        const counter = document.getElementById('counter'); if (counter) counter.innerText = `Estrelas: ${score} / 20`;
+        const progress = document.getElementById('progress-bar'); if (progress) progress.style.width = (score / 20 * 100) + "%";
+        const playerSuccessful = score;
+        const npcSuccessful = opponentPosition - opponentFailures;
+        const scores = document.getElementById('scores'); if (scores) scores.innerText = `Jogador: ${playerSuccessful} | Pato: ${npcSuccessful}`;
+    }
+
+    function playHelp() {
+        if (!currentItem || !currentItem.w) return;
+        const utter = new SpeechSynthesisUtterance(currentItem.w);
+        utter.lang = 'pt-PT'; utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+    }
+
+    window.onload = initGame;
+
+</script>
+</body>
+</html>
