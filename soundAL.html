@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>Treino AL / EL / IL / OL / UL</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --warning: #f1c40f;
+            --bg: #f0f7ff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg) url('img/background.jpg') no-repeat center;
+            background-size: 150% auto;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 40px;
+            padding: 70px 30px 30px;
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 800px;
+        }
+
+        .race-container {
+            flex: 1;
+            background: url('img/road.png') no-repeat center/cover;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid var(--primary);
+            min-height: 150px;
+        }
+
+        .hurdle {
+            position: absolute;
+            bottom: 30px;
+            width: 20px;
+            height: 70px;
+            background: url('img/hurdle.png') no-repeat center/contain;
+            border-radius: 5px 5px 0 0;
+            transition: transform 0.5s;
+        }
+
+        .hurdle.fallen { transform: rotate(90deg); }
+
+        .runner {
+            position: absolute;
+            bottom: 35px;
+            font-size: 40px;
+            transition: left 0.5s ease-in-out;
+            transform: scaleX(-1);
+        }
+
+        .runner.opponent-runner { bottom: 135px; }
+
+        .runner.jumping { animation: jump 0.5s ease-in-out; }
+
+        @keyframes jump {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0); }
+        }
+
+        .player-runner { color: #FF0000; }
+        .opponent-runner { color: #0000FF; }
+
+        .finish-line {
+            position: absolute;
+            right: 10px;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            background: linear-gradient(to bottom, black 50%, white 50%);
+            background-size: 5px 20px;
+        }
+
+        .btn-back {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #f1f1f1;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #333;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background 0.2s;
+            z-index: 10;
+        }
+
+        .btn-back:hover { background: #e5e5e5; }
+
+        .progress-container {
+            background: #eee;
+            border-radius: 20px;
+            height: 15px;
+            margin: 25px 0;
+            overflow: hidden;
+            border: 2px solid #eee;
+        }
+
+        #progress-bar {
+            background: linear-gradient(90deg, var(--success), #58d68d);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .emoji-display { font-size: 100px; margin: 20px 0; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1)); }
+
+        .word-display { font-size: 48px; font-weight: 800; text-transform: uppercase; color: #222; margin-bottom: 10px; letter-spacing: 2px; }
+
+        #feedback { height: 60px; font-weight: bold; margin: 15px 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: all 0.3s; }
+
+        .controls { display: flex; justify-content: center; gap: 25px; margin-top: 20px; }
+
+        .circle-btn { width: 85px; height: 85px; border-radius: 50%; border: none; cursor: pointer; font-size: 38px; color: white; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+
+        .btn-mic { background: var(--primary); box-shadow: 0 6px #2980b9; }
+        .btn-mic:active { transform: translateY(4px); box-shadow: 0 2px #2980b9; }
+
+        .btn-audio { background: var(--warning); box-shadow: 0 6px #d4ac0d; }
+        .btn-audio:active { transform: translateY(4px); box-shadow: 0 2px #d4ac0d; }
+
+        .listening { animation: pulse 1s infinite; background: var(--error) !important; box-shadow: 0 6px #c0392b !important; }
+
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); } 70% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(231, 76, 60, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); } }
+
+        #victory-screen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; border-radius: 40px; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+
+        .star-score { font-size: 1.2rem; color: var(--primary); font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <a href="index.html" class="btn-back">⬅ Menu</a>
+        
+        <div class="race-container">
+            <div id="opponent-hurdles"></div>
+            <div id="hurdles"></div>
+            <div id="player-runner" class="runner player-runner">🏃‍♂️</div>
+            <div id="opponent-runner" class="runner opponent-runner">🦆</div>
+            <div class="finish-line"></div>
+        </div>
+        
+        <div id="game-ui">
+            <div id="counter" class="star-score" style="display: none;">Estrelas: 0 / 20</div>
+            <div class="progress-container"><div id="progress-bar"></div></div>
+            <div id="scores" class="star-score">Jogador: 0 | NPC: 0</div>
+            <div id="emoji" class="emoji-display">🎲</div>
+            <div id="word" class="word-display">...</div>
+            <div id="feedback">Clica no 🎤 e diz a palavra</div>
+
+            <div class="controls">
+                <button id="micBtn" class="circle-btn btn-mic" onclick="toggleMic()">🎤</button>
+                <button class="circle-btn btn-audio" onclick="playHelp()">🔊</button>
+            </div>
+        </div>
+
+        <div id="victory-screen">
+            <div style="font-size: 100px;" id="medal">🏆</div>
+            <h2 style="color: var(--primary); font-size: 2rem;">INCRÍVEL!</h2>
+            <p id="victory-text" style="color: #666; margin-bottom: 30px;"></p>
+            <div id="ranking" style="color: #666; margin-bottom: 20px;"></div>
+            <a href="index.html" style="background: var(--success); color: white; padding: 15px 40px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 1.2rem; box-shadow: 0 5px #27ae60;">Voltar ao Menu</a>
+        </div>
+    </div>
+
+<script>
+    // Banco de palavras focado em AL/EL/IL/OL/UL
+    const rawWordBank = [
+        {w: "Balão", e: "🎈", s: "AL"}, {w: "Mal", e: "😣", s: "AL"}, {w: "Animal", e: "🐾", s: "AL"},
+        {w: "Palha", e: "🌾", s: "AL"}, {w: "Calor", e: "🌡️", s: "AL"}, {w: "Sal", e: "🧂", s: "AL"},
+        {w: "Falta", e: "❌", s: "AL"}, {w: "Palco", e: "🎭", s: "AL"}, {w: "Vale", e: "🏞️", s: "AL"},
+        {w: "Medalha", e: "🏅", s: "AL"},
+
+        {w: "Papel", e: "🧾", s: "EL"}, {w: "Mel", e: "🍯", s: "EL"}, {w: "Anel", e: "💍", s: "EL"},
+        {w: "Cabelo", e: "💇‍♀️", s: "EL"}, {w: "Fiel", e: "🤝", s: "EL"}, {w: "Papelão", e: "📦", s: "EL"},
+        {w: "Celular", e: "📱", s: "EL"}, {w: "Castelo", e: "🏰", s: "EL"},
+
+        {w: "Brasil", e: "🇧🇷", s: "IL"}, {w: "Civil", e: "🏛️", s: "IL"}, {w: "Perfil", e: "📄", s: "IL"},
+        {w: "Abril", e: "📅", s: "IL"}, {w: "Fácil", e: "📝", s: "IL"}, {w: "Hostil", e: "😈", s: "IL"},
+        {w: "Anil", e: "🟦", s: "IL"}, {w: "Fuzil", e: "🔫", s: "IL"},
+
+        {w: "Bolo", e: "🎂", s: "OL"}, {w: "Sol", e: "☀️", s: "OL"}, {w: "Olho", e: "👁️", s: "OL"},
+        {w: "Colher", e: "🥄", s: "OL"}, {w: "Colina", e: "🏔️", s: "OL"}, {w: "Gol", e: "⚽", s: "OL"},
+        {w: "Bola", e: "🏀", s: "OL"},
+
+        {w: "Azul", e: "🟦", s: "UL"}, {w: "Pulga", e: "🐜", s: "UL"}, {w: "Mulher", e: "👩", s: "UL"},
+        {w: "Culpa", e: "😬", s: "UL"}, {w: "Sul", e: "🌊", s: "UL"}
+    ];
+
+    let sessionWords = [];
+    let score = 0;
+    let currentItem = {};
+    let isListening = false;
+    let capturedText = "";
+    let failures = 0;
+    let playerPosition = 0;
+    let opponentPosition = 0;
+    let attempts = 0;
+    let opponentFailures = 0;
+    let lastChecked = 0;
+    let hurdles = [];
+    let opponentHurdles = [];
+
+    // Configuração do Reconhecimento de Voz
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'pt-PT';
+        recognition.continuous = true;
+        
+        recognition.onstart = () => {
+            isListening = true;
+            capturedText = "";
+            document.getElementById('micBtn').classList.add('listening');
+            document.getElementById('feedback').innerText = "A ouvir...";
+            document.getElementById('feedback').style.color = "var(--primary)";
+            // Para segurança, parar automaticamente após 3s
+            setTimeout(() => {
+                if (isListening) { isListening = false; recognition.stop(); }
+            }, 3000);
+        };
+
+        recognition.onresult = (event) => {
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) capturedText += event.results[i][0].transcript;
+            }
+        };
+
+        recognition.onend = () => {
+            if (!isListening) processCheck(capturedText);
+            document.getElementById('micBtn').classList.remove('listening');
+        };
+    }
+
+    function initGame() {
+        sessionWords = [...rawWordBank.slice(0,20)].sort(() => Math.random() - 0.5);
+        score = 0; failures = 0; playerPosition = 0; opponentPosition = 0; attempts = 0; opponentFailures = 0; lastChecked = 0;
+        initHurdles(); updateRunners(); updateUI(); nextWord();
+    }
+
+    function initHurdles() {
+        const hurdlesContainer = document.getElementById('hurdles');
+        const opponentHurdlesContainer = document.getElementById('opponent-hurdles');
+        const raceContainer = document.querySelector('.race-container');
+        hurdlesContainer.innerHTML = '';
+        opponentHurdlesContainer.innerHTML = '';
+        hurdles = [];
+        opponentHurdles = [];
+        const numHurdles = 20;
+        const containerWidth = raceContainer.clientWidth - 40;
+        for (let i = 0; i < numHurdles; i++) {
+            const hurdle = document.createElement('div');
+            hurdle.className = 'hurdle';
+            hurdle.style.left = `${10 + (i * containerWidth / (numHurdles - 1))}px`;
+            hurdlesContainer.appendChild(hurdle);
+            hurdles.push(hurdle);
+
+            const oppHurdle = document.createElement('div');
+            oppHurdle.className = 'hurdle';
+            oppHurdle.style.left = `${10 + (i * containerWidth / (numHurdles - 1))}px`;
+            oppHurdle.style.bottom = '130px';
+            opponentHurdlesContainer.appendChild(oppHurdle);
+            opponentHurdles.push(oppHurdle);
+        }
+    }
+
+    function updateRunners() {
+        const container = document.querySelector('.race-container');
+        const width = container.offsetWidth - 60;
+        const maxPos = 20;
+        document.getElementById('player-runner').style.left = `${-10 + (playerPosition / maxPos) * width}px`;
+        document.getElementById('opponent-runner').style.left = `${-10 + (opponentPosition / maxPos) * width}px`;
+    }
+
+    function knockHurdle() {
+        const index = (playerPosition - 1) % hurdles.length;
+        if (!hurdles[index].classList.contains('fallen')) hurdles[index].classList.add('fallen');
+    }
+
+    function knockOpponentHurdle() {
+        const index = (opponentPosition - 1) % opponentHurdles.length;
+        if (!opponentHurdles[index].classList.contains('fallen')) opponentHurdles[index].classList.add('fallen');
+    }
+
+    function toggleMic() {
+        if (!recognition) { alert("O seu navegador não suporta reconhecimento de voz."); return; }
+        if (isListening) return; // já a ouvir
+        recognition.start();
+    }
+
+    function processCheck(text) {
+        attempts++;
+        playerPosition = attempts;
+        if (playerPosition % 2 === 0 && playerPosition > lastChecked) {
+            lastChecked = playerPosition;
+            const playerPercent = failures / attempts;
+            const opponentPercent = opponentFailures / attempts;
+            if (playerPercent > opponentPercent) { opponentFailures++; knockOpponentHurdle(); }
+        }
+
+        const spoken = (text || '').toLowerCase().trim();
+        const target = (currentItem.w || '').toLowerCase().trim();
+        const normalize = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        if (normalize(spoken).includes(normalize(target)) || (target === "sol" && normalize(spoken).includes("so"))) {
+            score++;
+            const playerRunner = document.getElementById('player-runner');
+            playerRunner.classList.add('jumping');
+            setTimeout(() => playerRunner.classList.remove('jumping'), 500);
+            opponentPosition++;
+            document.getElementById('feedback').innerText = "MUITO BEM! ✨";
+            document.getElementById('feedback').style.color = "var(--success)";
+            updateRunners(); updateUI();
+
+            if (score >= 20) {
+                setTimeout(() => {
+                    document.getElementById('game-ui').style.display = 'none';
+                    const victoryText = document.getElementById('victory-text');
+                    victoryText.innerText = `conseguiste ${score} palavras!`;
+                    const medal = document.getElementById('medal');
+                    if (opponentPosition >= playerPosition) { medal.innerText = '🥈'; } else { medal.innerText = '🥇'; }
+                    const ranking = document.getElementById('ranking');
+                    const playerSuccessful = score;
+                    const npcSuccessful = opponentPosition - opponentFailures;
+                    if (playerSuccessful > npcSuccessful) {
+                        ranking.innerHTML = `1º: Player com ${playerSuccessful} hurdles<br>2º: NPC com ${npcSuccessful} hurdles`;
+                    } else if (npcSuccessful > playerSuccessful) {
+                        ranking.innerHTML = `1º: NPC com ${npcSuccessful} hurdles<br>2º: Player com ${playerSuccessful} hurdles`;
+                    } else {
+                        ranking.innerHTML = `Empate: Ambos com ${playerSuccessful} hurdles`;
+                    }
+                    document.getElementById('victory-screen').style.display = 'flex';
+                }, 1000);
+            } else {
+                setTimeout(nextWord, 1200);
+            }
+        } else {
+            failures++;
+            const failureRate = failures / attempts;
+            if (Math.random() < failureRate) { opponentPosition++; }
+            knockHurdle(); updateRunners(); updateUI();
+            document.getElementById('feedback').innerText = `Quase! Ouvi "${spoken}". Tenta outra vez!`;
+            document.getElementById('feedback').style.color = "var(--error)";
+        }
+    }
+
+    function nextWord() {
+        if (sessionWords.length === 0) sessionWords = [...rawWordBank].sort(() => Math.random() - 0.5);
+        currentItem = sessionWords.shift();
+        document.getElementById('word').innerText = currentItem.w;
+        document.getElementById('emoji').innerText = currentItem.e;
+        document.getElementById('feedback').innerText = "Clica no 🎤 e diz a palavra";
+        document.getElementById('feedback').style.color = "#7f8c8d";
+    }
+
+    function updateUI() {
+        document.getElementById('counter').innerText = `Estrelas: ${score} / 20`;
+        document.getElementById('progress-bar').style.width = (score / 20 * 100) + "%";
+        const playerSuccessful = score;
+        const npcSuccessful = opponentPosition - opponentFailures;
+        document.getElementById('scores').innerText = `Jogador: ${playerSuccessful} | Pato: ${npcSuccessful}`;
+    }
+
+    function playHelp() {
+        const utter = new SpeechSynthesisUtterance(currentItem.w);
+        utter.lang = 'pt-PT'; utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+    }
+
+    window.onload = initGame;
+</script>
+</body>
+</html>
